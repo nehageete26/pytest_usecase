@@ -98,6 +98,34 @@ class ShoppingCart:
         return sum(v['qty'] for v in self.items.values())
 
 
+class CurrencyConverter:
+    """Convert prices between different currencies."""
+    
+    EXCHANGE_RATES = {
+        'USD': 1.0,
+        'EUR': 0.92,
+        'GBP': 0.79,
+        'INR': 83.12,
+        'JPY': 149.50,
+    }
+    
+    @staticmethod
+    def convert(amount, from_currency, to_currency):
+        """Convert amount from one currency to another."""
+        if from_currency not in CurrencyConverter.EXCHANGE_RATES:
+            raise ValueError(f"Currency '{from_currency}' not supported")
+        if to_currency not in CurrencyConverter.EXCHANGE_RATES:
+            raise ValueError(f"Currency '{to_currency}' not supported")
+        
+        usd_amount = amount / CurrencyConverter.EXCHANGE_RATES[from_currency]
+        return usd_amount * CurrencyConverter.EXCHANGE_RATES[to_currency]
+    
+    @staticmethod
+    def get_supported_currencies():
+        """Return list of supported currencies."""
+        return list(CurrencyConverter.EXCHANGE_RATES.keys())
+
+
 def parse_user_json(data: str):
     """Parse a JSON string and validate required user fields."""
     obj = json.loads(data)
@@ -254,6 +282,40 @@ class TestShoppingCart:
     def test_invalid_discount_raises(self, cart):
         with pytest.raises(ValueError):
             cart.apply_discount(150)
+
+
+class TestCurrencyConverter:
+    """Tests for CurrencyConverter – multi-currency conversions."""
+
+    def test_usd_to_eur(self):
+        result = CurrencyConverter.convert(100, 'USD', 'EUR')
+        assert result == pytest.approx(92.0)
+
+    def test_eur_to_gbp(self):
+        result = CurrencyConverter.convert(100, 'EUR', 'GBP')
+        assert result == pytest.approx(85.87, abs=0.01)
+
+    def test_usd_to_inr(self):
+        result = CurrencyConverter.convert(1, 'USD', 'INR')
+        assert result == pytest.approx(83.12)
+
+    def test_same_currency(self):
+        result = CurrencyConverter.convert(100, 'USD', 'USD')
+        assert result == pytest.approx(100.0)
+
+    def test_invalid_source_currency(self):
+        with pytest.raises(ValueError, match="Currency 'XXX' not supported"):
+            CurrencyConverter.convert(100, 'XXX', 'USD')
+
+    def test_invalid_target_currency(self):
+        with pytest.raises(ValueError, match="Currency 'XYZ' not supported"):
+            CurrencyConverter.convert(100, 'USD', 'XYZ')
+
+    def test_supported_currencies(self):
+        currencies = CurrencyConverter.get_supported_currencies()
+        assert 'USD' in currencies
+        assert 'EUR' in currencies
+        assert len(currencies) == 5
 
 
 class TestJSONParsing:
