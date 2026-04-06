@@ -87,5 +87,9 @@ total = cart.total()  # 4.50
 Feel free to fork this repository and submit pull requests for improvements.
 
 ## License
+ 
+ Feel free to use this project however you like!
 
-MIT License - Feel free to use this project however you like!
+ ## Author 
+
+ Neha Geete 
